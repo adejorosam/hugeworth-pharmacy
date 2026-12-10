@@ -39,7 +39,7 @@
               <span style="color:#888;">to</span>
               <input type="date" id="rangeTo" onchange="renderSalesReport()" />
             </span>
-            <button class="btn-outline" onclick="sendEodSummary()" style="margin-left:auto;">📧 Send Today's EOD Summary to Management</button>
+            <button class="btn-outline" id="eodSummaryBtn" onclick="sendEodSummary()" style="margin-left:auto;">📧 Send Today's EOD Summary to Management</button>
           </div>
 
           <div class="stat-grid">
@@ -106,7 +106,14 @@
       staff = HW.renderShell('reports');
       if (!staff) return;
       if (staff.role === 'cashier') { window.location.href = 'dashboard.html'; return; }
-      await renderSalesReport();
+
+      if (staff.role !== 'admin') {
+        document.getElementById('tabBtnSales').style.display = 'none';
+        document.getElementById('tabBtnSales').classList.remove('active');
+        switchTab('inventory');
+      } else {
+        await renderSalesReport();
+      }
     })();
 
     function switchTab(tab) {

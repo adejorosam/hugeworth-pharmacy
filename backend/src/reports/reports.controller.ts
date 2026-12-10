@@ -7,7 +7,7 @@ import { StaffRole } from '../common/roles.enum';
 import { ReportsService } from './reports.service';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(StaffRole.ADMIN, StaffRole.PHARMACIST)
+@Roles(StaffRole.ADMIN)
 @Controller('reports')
 export class ReportsController {
   constructor(private reportsService: ReportsService) {}
@@ -21,6 +21,7 @@ export class ReportsController {
     return this.reportsService.salesReport(period, from, to);
   }
 
+  @Roles(StaffRole.ADMIN, StaffRole.PHARMACIST)
   @Get('inventory')
   inventoryReport() {
     return this.reportsService.inventoryReport();
