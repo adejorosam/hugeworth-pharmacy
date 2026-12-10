@@ -110,7 +110,8 @@
       if (staff.role !== 'admin') {
         document.getElementById('tabBtnSales').style.display = 'none';
         document.getElementById('tabBtnSales').classList.remove('active');
-        switchTab('inventory');
+        document.getElementById('tabBtnInventory').style.display = 'none';
+        switchTab('lookup');
       } else {
         await renderSalesReport();
       }

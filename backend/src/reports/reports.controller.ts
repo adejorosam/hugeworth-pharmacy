@@ -21,7 +21,6 @@ export class ReportsController {
     return this.reportsService.salesReport(period, from, to);
   }
 
-  @Roles(StaffRole.ADMIN, StaffRole.PHARMACIST)
   @Get('inventory')
   inventoryReport() {
     return this.reportsService.inventoryReport();
