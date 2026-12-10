@@ -20,6 +20,12 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { RestockDto } from './dto/restock.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { InventoryService } from './inventory.service';
+import { Product } from './product.entity';
+
+function hideCostPrice<T extends Partial<Product>>(product: T): T {
+  const { costPrice, ...rest } = product;
+  return rest as T;
+}
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(StaffRole.ADMIN, StaffRole.PHARMACIST, StaffRole.INVENTORY_MANAGER)
@@ -28,8 +34,14 @@ export class InventoryController {
   constructor(private inventoryService: InventoryService) {}
 
   @Get()
-  findAll(@Query('branch') branch?: Branch) {
-    return this.inventoryService.findAll(branch);
+  async findAll(
+    @Query('branch') branch: Branch | undefined,
+    @CurrentUser() user: { role: StaffRole },
+  ) {
+    const products = await this.inventoryService.findAll(branch);
+    return user.role === StaffRole.ADMIN
+      ? products
+      : products.map(hideCostPrice);
   }
 
   @Get('branches/overview')
@@ -52,13 +64,21 @@ export class InventoryController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.inventoryService.findOne(id);
+  async findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: { role: StaffRole },
+  ) {
+    const product = await this.inventoryService.findOne(id);
+    return user.role === StaffRole.ADMIN ? product : hideCostPrice(product);
   }
 
   @Roles(StaffRole.ADMIN, StaffRole.INVENTORY_MANAGER)
   @Post()
-  create(@Body() dto: CreateProductDto, @CurrentUser() user: { id: string }) {
+  create(
+    @Body() dto: CreateProductDto,
+    @CurrentUser() user: { id: string; role: StaffRole },
+  ) {
+    if (user.role !== StaffRole.ADMIN) delete dto.costPrice;
     return this.inventoryService.create(dto, user.id);
   }
 
@@ -67,8 +87,9 @@ export class InventoryController {
   update(
     @Param('id') id: string,
     @Body() dto: UpdateProductDto,
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { id: string; role: StaffRole },
   ) {
+    if (user.role !== StaffRole.ADMIN) delete dto.costPrice;
     return this.inventoryService.update(id, dto, user.id);
   }
 

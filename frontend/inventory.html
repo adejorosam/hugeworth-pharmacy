@@ -37,7 +37,7 @@
         <div class="card">
           <table class="hw-table">
             <thead>
-              <tr><th>Product</th><th>Branch</th><th>Category</th><th>Supplier</th><th>Stock</th><th>Unit Price</th><th>Expiry</th><th>Status</th><th></th></tr>
+              <tr><th>Product</th><th>Branch</th><th>Category</th><th>Supplier</th><th id="thCostPrice" style="display:none;">Cost Price</th><th>Stock</th><th>Unit Price</th><th>Expiry</th><th>Status</th><th></th></tr>
             </thead>
             <tbody id="productBody"></tbody>
           </table>
@@ -112,6 +112,12 @@
             <input type="date" id="fieldExpiry" required />
           </div>
         </div>
+        <div class="field-row" id="costPriceRow">
+          <div class="field">
+            <label>Cost Price (₦) — Admin only</label>
+            <input type="number" id="fieldCostPrice" min="0" step="0.01" placeholder="What we paid for this item" />
+          </div>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
           <button type="submit" class="btn-gold">Save Product</button>
@@ -129,6 +135,8 @@
       if (!staff) return;
       if (staff.role === 'cashier') { window.location.href = 'dashboard.html'; return; }
       if (!canEdit()) document.getElementById('addProductBtn').style.display = 'none';
+      document.getElementById('thCostPrice').style.display = staff.role === 'admin' ? '' : 'none';
+      document.getElementById('costPriceRow').style.display = staff.role === 'admin' ? '' : 'none';
       await loadCategories();
       await renderTable();
     })();
@@ -204,6 +212,7 @@
           '<td>' + p.branch + '</td>' +
           '<td>' + p.category + '</td>' +
           '<td>' + p.supplier + '</td>' +
+          (staff.role === 'admin' ? '<td>' + (p.costPrice != null ? '₦' + Number(p.costPrice).toLocaleString() : '—') + '</td>' : '') +
           '<td>' + p.qty + '</td>' +
           '<td>₦' + Number(p.price).toLocaleString() + '</td>' +
           '<td>' + new Date(p.expiryDate).toLocaleDateString() + '</td>' +
@@ -260,6 +269,7 @@
       document.getElementById('fieldReorderLevel').value = p.reorderLevel;
       document.getElementById('fieldPrice').value = p.price;
       document.getElementById('fieldExpiry').value = p.expiryDate;
+      document.getElementById('fieldCostPrice').value = p.costPrice != null ? p.costPrice : '';
       document.getElementById('modalOverlay').classList.remove('hidden');
     }
 
@@ -281,6 +291,10 @@
         price: Number(document.getElementById('fieldPrice').value),
         expiryDate: document.getElementById('fieldExpiry').value,
       };
+      if (staff.role === 'admin') {
+        const costPriceVal = document.getElementById('fieldCostPrice').value;
+        data.costPrice = costPriceVal ? Number(costPriceVal) : null;
+      }
 
       try {
         if (id) {
