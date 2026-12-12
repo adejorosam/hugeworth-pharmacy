@@ -88,11 +88,11 @@
     let cart = [];
     let lastSale = null;
     let discountPct = 0;
-    let discountPin = null;
 
     (async () => {
       staff = HW.renderShell('pos');
       if (!staff) return;
+      if (staff.role !== 'admin') document.getElementById('discountBtn').style.display = 'none';
       await loadProducts();
     })();
 
@@ -180,7 +180,6 @@
         checkoutBtn.disabled = true;
         discountBtn.disabled = true;
         discountPct = 0;
-        discountPin = null;
         return;
       }
 
@@ -222,16 +221,13 @@
     }
 
     async function applyDiscount() {
+      if (staff.role !== 'admin') return;
       const pctStr = prompt('Discount percentage to apply (1-100):', '10');
       if (pctStr === null) return;
       const pct = Number(pctStr);
       if (isNaN(pct) || pct <= 0 || pct > 100) { alert('Enter a valid percentage between 1 and 100.'); return; }
 
-      const pin = HW.promptManagerPin(staff, 'apply a ' + pct + '% discount');
-      if (staff.role !== 'admin' && !pin) return;
-
       discountPct = pct;
-      discountPin = pin;
       renderCart();
     }
 
@@ -247,7 +243,6 @@
           body: JSON.stringify({
             items: cart.map((c) => ({ productId: c.id, qty: c.qty, overrideExpiry: c.overrideExpiry })),
             discountPct: discountPct > 0 ? discountPct : undefined,
-            managerPin: discountPin || undefined,
           }),
         });
         lastSale = sale;
@@ -261,7 +256,6 @@
 
         cart = [];
         discountPct = 0;
-        discountPin = null;
         renderCart();
         await loadProducts();
       } catch (err) {

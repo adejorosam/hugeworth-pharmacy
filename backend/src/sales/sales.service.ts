@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -52,8 +53,8 @@ export class SalesService {
   }
 
   async checkout(dto: CreateSaleDto, actor: { id: string; role: StaffRole }): Promise<Sale> {
-    if (dto.discountPct) {
-      await this.assertManagerApproval(actor, dto.managerPin, `apply a ${dto.discountPct}% discount`);
+    if (dto.discountPct && actor.role !== StaffRole.ADMIN) {
+      throw new ForbiddenException('Only an Admin can apply a discount');
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -125,7 +126,7 @@ export class SalesService {
       if (discountPct > 0) {
         await this.activityService.log(
           actor.id,
-          `Applied ${discountPct}% discount to sale ${invoiceNo}${actor.role === StaffRole.ADMIN ? '' : ' (manager-approved)'}`,
+          `Applied ${discountPct}% discount to sale ${invoiceNo}`,
         );
       }
       await this.activityService.log(

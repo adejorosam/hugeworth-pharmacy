@@ -24,12 +24,12 @@
             <div class="stat-value" id="statInventory">—</div>
             <div class="stat-label">Products in Stock</div>
           </div>
-          <div class="stat-card">
+          <div class="stat-card" id="cardSalesToday">
             <span class="stat-icon">🧾</span>
             <div class="stat-value" id="statSalesToday">—</div>
             <div class="stat-label">Sales Today</div>
           </div>
-          <div class="stat-card">
+          <div class="stat-card" id="cardRevenueToday">
             <span class="stat-icon">💰</span>
             <div class="stat-value" id="statRevenueToday">—</div>
             <div class="stat-label">Revenue Today</div>
@@ -66,10 +66,16 @@
       if (!staff) return;
       document.getElementById('welcomeSub').textContent = 'Signed in as ' + staff.name + ' (' + HW.roleLabel(staff.role) + ')';
 
+      if (staff.role !== 'admin') {
+        document.getElementById('cardSalesToday').style.display = 'none';
+        document.getElementById('cardRevenueToday').style.display = 'none';
+      }
+
       try {
+        const canViewSales = ['admin', 'pharmacist', 'cashier'].includes(staff.role);
         const [inventory, sales, activity] = await Promise.all([
           staff.role !== 'cashier' ? HW.apiFetch('/inventory') : Promise.resolve([]),
-          HW.apiFetch('/sales'),
+          canViewSales ? HW.apiFetch('/sales') : Promise.resolve([]),
           HW.apiFetch('/activity'),
         ]);
 
@@ -85,9 +91,6 @@
         if (staff.role === 'admin') {
           const revenueToday = salesToday.reduce((sum, s) => sum + Number(s.total), 0);
           document.getElementById('statRevenueToday').textContent = '₦' + revenueToday.toLocaleString();
-        } else {
-          document.getElementById('statRevenueToday').textContent = '🔒';
-          document.getElementById('statRevenueToday').title = 'Visible to Admin only';
         }
 
         if (staff.role !== 'cashier') {

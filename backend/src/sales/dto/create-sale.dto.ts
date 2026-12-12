@@ -36,8 +36,4 @@ export class CreateSaleDto {
   @Min(1)
   @Max(100)
   discountPct?: number;
-
-  @IsOptional()
-  @IsString()
-  managerPin?: string;
 }
