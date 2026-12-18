@@ -29,10 +29,11 @@
             <div class="stat-value" id="statSalesToday">—</div>
             <div class="stat-label">Sales Today</div>
           </div>
-          <div class="stat-card" id="cardRevenueToday">
+          <div class="stat-card" id="cardProfitToday">
             <span class="stat-icon">💰</span>
-            <div class="stat-value" id="statRevenueToday">—</div>
-            <div class="stat-label">Revenue Today</div>
+            <div class="stat-value" id="statProfitToday">—</div>
+            <div class="stat-label">Profit Today</div>
+            <div id="profitIncompleteNote" style="display:none; font-size:0.72rem; color:#c8382f; margin-top:4px; line-height:1.4;"></div>
           </div>
           <div class="stat-card">
             <span class="stat-icon">📝</span>
@@ -68,7 +69,7 @@
 
       if (staff.role !== 'admin') {
         document.getElementById('cardSalesToday').style.display = 'none';
-        document.getElementById('cardRevenueToday').style.display = 'none';
+        document.getElementById('cardProfitToday').style.display = 'none';
       }
 
       try {
@@ -89,8 +90,35 @@
         document.getElementById('statActivity').textContent = activity.length;
 
         if (staff.role === 'admin') {
-          const revenueToday = salesToday.reduce((sum, s) => sum + Number(s.total), 0);
-          document.getElementById('statRevenueToday').textContent = '₦' + revenueToday.toLocaleString();
+          const unrefundedToday = salesToday.filter((s) => !s.refunded);
+          const productById = {};
+          for (const p of inventory) productById[p.id] = p;
+
+          let revenue = 0;
+          let cogs = 0;
+          let knownLines = 0;
+          let totalLines = 0;
+          for (const s of unrefundedToday) {
+            revenue += Number(s.total);
+            for (const item of s.items) {
+              totalLines += 1;
+              const product = productById[item.productId];
+              if (product && product.costPrice != null) {
+                cogs += Number(product.costPrice) * item.qty;
+                knownLines += 1;
+              }
+            }
+          }
+          const profitToday = revenue - cogs;
+          document.getElementById('statProfitToday').textContent = '₦' + profitToday.toLocaleString();
+
+          const noteEl = document.getElementById('profitIncompleteNote');
+          if (totalLines > 0 && knownLines < totalLines) {
+            noteEl.style.display = 'block';
+            noteEl.textContent = 'Based on ' + knownLines + ' of ' + totalLines + ' items sold — some products are missing a cost price';
+          } else {
+            noteEl.style.display = 'none';
+          }
         }
 
         if (staff.role !== 'cashier') {
